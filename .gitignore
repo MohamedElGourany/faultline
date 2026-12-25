@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.venv/
+test-results/
+__pycache__/
+*.log
+*.db
+*.db-wal
+*.db-shm
