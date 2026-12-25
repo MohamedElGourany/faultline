@@ -1,0 +1,507 @@
+# Labelled cases for the grouping of events. All of them are invented.
+#
+#   == category     = bug (events below it belong together, and to no other bug)     -- next event
+#   An event is written like a JavaScript stack, the crash first. After "|" comes the code of that line.
+#   Files under node_modules, site-packages or with a scheme such as "node:" belong to libraries.
+
+== lines move between releases
+
+= basket total
+TypeError: Cannot read properties of undefined (reading 'price')
+  at total (src/basket.ts:41:52) | return items.reduce((sum, item) => sum + item.price, 0);
+  at checkout (src/checkout.ts:88:17) | const amount = total(basket.items);
+  at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
+--
+TypeError: Cannot read properties of undefined (reading 'price')
+  at total (src/basket.ts:57:52) | return items.reduce((sum, item) => sum + item.price, 0);
+  at checkout (src/checkout.ts:91:17) | const amount = total(basket.items);
+  at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
+--
+TypeError: Cannot read properties of null (reading 'price')
+  at total (src/basket.ts:57:60) | return items.reduce((acc, item) => acc + item.price, 0);
+  at checkout (src/checkout.ts:102:17) | const amount = total(basket.items);
+  at Layer.handleRequest (node_modules/router/lib/layer.js:152:17)
+
+= voucher date
+RangeError: Invalid time value
+  at Date.toISOString (<anonymous>)
+  at expiry (src/voucher.ts:12:30) | return new Date(voucher.expires).toISOString();
+  at applyVoucher (src/voucher.ts:33:9)
+--
+RangeError: Invalid time value
+  at expiry (src/voucher.ts:19:30) | return new Date(voucher.expires).toISOString();
+  at applyVoucher (src/voucher.ts:41:9)
+
+= stock lookup, python
+KeyError: 'sku-10442'
+  at reserve (shop/stock.py:77) | level = LEVELS[sku]
+  at place_order (shop/orders.py:120) | reserve(line.sku, line.count)
+  at full_dispatch_request (/venv/lib/python3.12/site-packages/flask/app.py:880)
+--
+KeyError: 'sku-99871'
+  at reserve (shop/stock.py:81) | level = LEVELS[sku]
+  at place_order (shop/orders.py:131) | reserve(line.sku, line.count)
+  at full_dispatch_request (/venv/lib/python3.12/site-packages/flask/app.py:919)
+
+== same message at different places
+
+= missing name on the profile page
+TypeError: Cannot read properties of undefined (reading 'name')
+  at renderProfile (src/profile.tsx:20:14) | <h1>{user.name}</h1>
+  at App (src/app.tsx:9:3)
+--
+TypeError: Cannot read properties of undefined (reading 'name')
+  at renderProfile (src/profile.tsx:24:14) | <h1>{user.name}</h1>
+  at App (src/app.tsx:9:3)
+
+= missing name in the mail
+TypeError: Cannot read properties of undefined (reading 'name')
+  at greeting (src/mail/welcome.ts:6:32) | return `Dear ${customer.name}`;
+  at sendWelcome (src/mail/welcome.ts:14:9)
+
+= missing name in the export
+TypeError: Cannot read properties of undefined (reading 'name')
+  at toRow (src/export.ts:31:22) | return [order.id, order.customer.name];
+  at exportOrders (src/export.ts:12:20)
+--
+TypeError: Cannot read properties of undefined (reading 'name')
+  at toRow (src/export.ts:38:22) | return [order.id, order.customer.name];
+  at exportOrders (src/export.ts:15:20)
+
+= null in the java invoice
+NullPointerException: null
+  at com.shop.billing.InvoiceWriter.write (InvoiceWriter.java:88)
+  at com.shop.billing.BillingJob.run (BillingJob.java:31)
+
+= null in the java report
+NullPointerException: null
+  at com.shop.report.ReportWriter.write (ReportWriter.java:88)
+  at com.shop.report.ReportJob.run (ReportJob.java:31)
+
+== values inside messages, with a stack
+
+= payment refused
+PaymentError: card declined for order 10442 (amount 49.90 EUR)
+  at charge (src/pay/stripe.ts:52:11) | throw new PaymentError(`card declined for order ${id}`);
+  at pay (src/pay/index.ts:20:9)
+--
+PaymentError: card declined for order 10587 (amount 12.00 EUR)
+  at charge (src/pay/stripe.ts:52:11) | throw new PaymentError(`card declined for order ${id}`);
+  at pay (src/pay/index.ts:20:9)
+
+= upload too large
+ValueError: file holiday.jpg has 18203311 bytes, limit is 10485760
+  at check_size (shop/uploads.py:18) | raise ValueError(f"file {name} has {size} bytes, limit is {LIMIT}")
+  at upload (shop/uploads.py:40)
+--
+ValueError: file cat.png has 11000201 bytes, limit is 10485760
+  at check_size (shop/uploads.py:18) | raise ValueError(f"file {name} has {size} bytes, limit is {LIMIT}")
+  at upload (shop/uploads.py:40)
+
+== anonymous functions
+
+= map callback in search
+TypeError: hit.tags is not iterable
+  at <anonymous> (src/search.ts:22:31) | hits.map((hit) => new Set([...hit.tags]))
+  at Array.map (<anonymous>)
+  at search (src/search.ts:22:8)
+--
+TypeError: hit.tags is not iterable
+  at <anonymous> (src/search.ts:29:31) | hits.map((hit) => new Set([...hit.tags]))
+  at Array.map (<anonymous>)
+  at search (src/search.ts:29:8)
+
+= filter callback in search
+TypeError: Cannot read properties of null (reading 'toLowerCase')
+  at <anonymous> (src/search.ts:35:42) | words.filter((word) => word.toLowerCase() !== stop)
+  at Array.filter (<anonymous>)
+  at search (src/search.ts:35:9)
+
+= two route handlers, the first
+TypeError: Cannot destructure property 'email' of 'req.body' as it is undefined.
+  at <anonymous> (src/routes.ts:18:11) | const { email } = req.body;
+  at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
+--
+TypeError: Cannot destructure property 'email' of 'req.body' as it is undefined.
+  at <anonymous> (src/routes.ts:21:11) | const { email } = req.body;
+  at next (node_modules/express/lib/router/route.js:149:13)
+
+= two route handlers, the second
+TypeError: Cannot destructure property 'street' of 'req.body' as it is undefined.
+  at <anonymous> (src/routes.ts:44:11) | const { street } = req.body;
+  at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
+
+= python lambda
+AttributeError: 'NoneType' object has no attribute 'rank'
+  at <lambda> (shop/ranking.py:9) | return sorted(items, key=lambda item: item.score.rank)
+  at order_by_rank (shop/ranking.py:9)
+--
+AttributeError: 'NoneType' object has no attribute 'rank'
+  at <lambda> (shop/ranking.py:15) | return sorted(items, key=lambda item: item.score.rank)
+  at order_by_rank (shop/ranking.py:15)
+
+== asynchronous code
+
+= shipping quote
+Error: no carrier for this address
+  at quote (src/shipping.ts:40:11) | throw new Error("no carrier for this address");
+  at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+  at async rates (src/shipping.ts:18:20)
+--
+Error: no carrier for this address
+  at quote (src/shipping.ts:40:11) | throw new Error("no carrier for this address");
+  at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+  at async Promise.all (index 3)
+  at async rates (src/shipping.ts:18:20)
+--
+Error: no carrier for this address
+  at async quote (src/shipping.ts:44:11) | throw new Error("no carrier for this address");
+  at async Promise.all (index 0)
+  at async rates (src/shipping.ts:20:20)
+
+= inventory sync, C#
+InvalidOperationException: Sequence contains no elements
+  at System.Linq.Enumerable.First (<frozen System.Linq>)
+  at Shop.Inventory.Sync.<RunAsync>d__4.MoveNext (Sync.cs:61)
+  at Shop.Program.<Main>d__0.MoveNext (Program.cs:12)
+--
+InvalidOperationException: Sequence contains no elements
+  at System.Linq.Enumerable.First (<frozen System.Linq>)
+  at Shop.Inventory.Sync.<RunAsync>d__7.MoveNext (Sync.cs:66)
+  at Shop.Program.<Main>d__0.MoveNext (Program.cs:12)
+
+== recursion
+
+= category tree without an end
+RangeError: Maximum call stack size exceeded
+  at depth (src/categories.ts:14:3) | return 1 + depth(node.parent);
+  at depth (src/categories.ts:14:14)
+  at depth (src/categories.ts:14:14)
+  at depth (src/categories.ts:14:14)
+  at depth (src/categories.ts:14:14)
+  at depth (src/categories.ts:14:14)
+--
+RangeError: Maximum call stack size exceeded
+  at depth (src/categories.ts:15:3) | return 1 + depth(node.parent);
+  at depth (src/categories.ts:15:14)
+  at depth (src/categories.ts:15:14)
+  at depth (src/categories.ts:15:14)
+  at breadcrumb (src/categories.ts:30:9)
+  at page (src/page.ts:4:2)
+
+= two functions that call each other
+RecursionError: maximum recursion depth exceeded
+  at visit (shop/graph.py:10) | return walk(node.next)
+  at walk (shop/graph.py:20) | return visit(node)
+  at visit (shop/graph.py:10)
+  at walk (shop/graph.py:20)
+  at visit (shop/graph.py:10)
+  at walk (shop/graph.py:20)
+  at visit (shop/graph.py:10)
+--
+RecursionError: maximum recursion depth exceeded while calling a Python object
+  at walk (shop/graph.py:20) | return visit(node)
+  at visit (shop/graph.py:10) | return walk(node.next)
+  at walk (shop/graph.py:20)
+  at visit (shop/graph.py:10)
+  at walk (shop/graph.py:20)
+  at visit (shop/graph.py:10)
+  at walk (shop/graph.py:20)
+  at visit (shop/graph.py:10)
+
+== chained exceptions
+
+= orders fail because the database is away
+OrderError: could not save order 5512
+  at save (src/orders.ts:70:11) | throw new OrderError(`could not save order ${id}`, { cause });
+  at place (src/orders.ts:31:9)
+Caused by: Error: connect ECONNREFUSED 10.0.3.7:5432
+  at connect (src/db.ts:12:9) | await pool.connect();
+  at query (src/db.ts:25:9)
+--
+OrderError: could not save order 5519
+  at save (src/orders.ts:74:11) | throw new OrderError(`could not save order ${id}`, { cause });
+  at place (src/orders.ts:31:9)
+Caused by: Error: connect ECONNREFUSED 10.0.3.9:5432
+  at connect (src/db.ts:14:9) | await pool.connect();
+  at query (src/db.ts:27:9)
+
+= orders fail because the address is missing
+OrderError: could not save order 5601
+  at save (src/orders.ts:70:11) | throw new OrderError(`could not save order ${id}`, { cause });
+  at place (src/orders.ts:31:9)
+Caused by: TypeError: Cannot read properties of undefined (reading 'zip')
+  at toRow (src/orders.ts:101:30) | return [order.id, order.address.zip];
+  at save (src/orders.ts:66:20)
+
+= django lock
+OperationalError: database is locked
+  at _execute (/venv/lib/python3.12/site-packages/django/db/backends/utils.py:89)
+  at count_visit (shop/visits.py:22) | visit.save()
+Caused by: OperationalError: database is locked
+  at execute (/venv/lib/python3.12/site-packages/django/db/backends/sqlite3/base.py:328)
+--
+OperationalError: database is locked
+  at _execute (/venv/lib/python3.13/site-packages/django/db/backends/utils.py:105)
+  at count_visit (shop/visits.py:25) | visit.save()
+Caused by: OperationalError: database is locked
+  at execute (/venv/lib/python3.13/site-packages/django/db/backends/sqlite3/base.py:360)
+
+== several failures at once
+
+= price feeds
+AggregateError: All promises were rejected
+  at fetchPrices (src/feeds.ts:9:9) | return Promise.any(feeds.map(load));
+Group member: Error: feed answered 503
+  at load (src/feeds.ts:21:11) | throw new Error(`feed answered ${status}`);
+Group member: Error: feed answered 503
+  at load (src/feeds.ts:21:11) | throw new Error(`feed answered ${status}`);
+--
+AggregateError: All promises were rejected
+  at fetchPrices (src/feeds.ts:9:9) | return Promise.any(feeds.map(load));
+Group member: Error: feed answered 500
+  at load (src/feeds.ts:21:11) | throw new Error(`feed answered ${status}`);
+Group member: Error: feed answered 503
+  at load (src/feeds.ts:21:11) | throw new Error(`feed answered ${status}`);
+Group member: Error: feed answered 504
+  at load (src/feeds.ts:21:11) | throw new Error(`feed answered ${status}`);
+
+== minified, without a source map
+
+= menu, in two builds
+TypeError: Cannot read properties of null (reading 'classList')
+  at t (https://shop.example/assets/index-BdF3x9aZ.js:1:48210)
+  at HTMLButtonElement.n (https://shop.example/assets/index-BdF3x9aZ.js:1:9921)
+--
+TypeError: Cannot read properties of null (reading 'classList')
+  at r (https://shop.example/assets/index-Kq81LmPw.js:1:50112)
+  at HTMLButtonElement.e (https://shop.example/assets/index-Kq81LmPw.js:1:10377)
+
+= gallery, in the same bundles
+TypeError: e.images.at(...) is undefined
+  at a (https://shop.example/assets/index-BdF3x9aZ.js:1:88120)
+  at t (https://shop.example/assets/index-BdF3x9aZ.js:1:9921)
+--
+TypeError: e.images.at(...) is undefined
+  at o (https://shop.example/assets/index-Kq81LmPw.js:1:90007)
+  at n (https://shop.example/assets/index-Kq81LmPw.js:1:10377)
+
+== the framework changes around the code
+
+= profile without a session
+PermissionError: not signed in
+  at profile (shop/views.py:12) | raise PermissionError("not signed in")
+  at dispatch_request (/venv/lib/python3.12/site-packages/flask/app.py:865)
+  at full_dispatch_request (/venv/lib/python3.12/site-packages/flask/app.py:880)
+--
+PermissionError: not signed in
+  at profile (shop/views.py:12) | raise PermissionError("not signed in")
+  at dispatch_request (/venv/lib/python3.13/site-packages/flask/app.py:902)
+  at _traced (/venv/lib/python3.13/site-packages/tracer/wrap.py:44)
+  at full_dispatch_request (/venv/lib/python3.13/site-packages/flask/app.py:919)
+
+= a new layer of the program around the code
+TypeError: can't access property "id", session is null
+  at currentUser (src/session.ts:8:20) | return session.id;
+  at account (src/pages/account.ts:15:16)
+  at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
+--
+TypeError: can't access property "id", session is null
+  at currentUser (src/session.ts:8:20) | return session.id;
+  at account (src/pages/account.ts:15:16)
+  at timed (src/middleware/timing.ts:6:10)
+  at withLocale (src/middleware/locale.ts:11:10)
+  at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
+
+== one broken function with many callers
+
+= money format
+TypeError: Cannot read properties of undefined (reading 'toFixed')
+  at formatMoney (src/format.ts:5:17) | return amount.toFixed(2) + " " + currency;
+  at basketRow (src/pages/basket.ts:40:12)
+--
+TypeError: Cannot read properties of undefined (reading 'toFixed')
+  at formatMoney (src/format.ts:5:17) | return amount.toFixed(2) + " " + currency;
+  at invoiceLine (src/invoice.ts:18:9)
+--
+TypeError: Cannot read properties of undefined (reading 'toFixed')
+  at formatMoney (src/format.ts:5:17) | return amount.toFixed(2) + " " + currency;
+  at refundMail (src/mail/refund.ts:22:9)
+
+= slug
+AttributeError: 'NoneType' object has no attribute 'lower'
+  at slugify (shop/text.py:4) | return title.lower().replace(" ", "-")
+  at product_url (shop/urls.py:19)
+  at sitemap (shop/sitemap.py:8)
+--
+AttributeError: 'NoneType' object has no attribute 'lower'
+  at slugify (shop/text.py:4) | return title.lower().replace(" ", "-")
+  at category_url (shop/urls.py:31)
+  at menu (shop/menu.py:12)
+
+== one helper that fails on behalf of others
+
+= invariant in the basket
+Error: Invariant failed: basket has an owner
+  at invariant (src/invariant.ts:3:9) | if (!condition) throw new Error(`Invariant failed: ${message}`);
+  at claimBasket (src/basket.ts:102:3)
+--
+Error: Invariant failed: basket has an owner
+  at invariant (src/invariant.ts:3:9) | if (!condition) throw new Error(`Invariant failed: ${message}`);
+  at claimBasket (src/basket.ts:110:3)
+
+= invariant in the search
+Error: Invariant failed: page is positive
+  at invariant (src/invariant.ts:3:9) | if (!condition) throw new Error(`Invariant failed: ${message}`);
+  at search (src/search.ts:8:3)
+
+= http helper, address lookup
+HTTPError: 502 Server Error for url: https://geo.example/v1/lookup?zip=8050
+  at raise_for_status (/venv/lib/python3.12/site-packages/requests/models.py:1021)
+  at fetch_json (shop/http.py:14) | response.raise_for_status()
+  at locate (shop/address.py:30) | return fetch_json(GEO_URL, zip=zip)
+
+= http helper, exchange rates
+HTTPError: 404 Client Error for url: https://rates.example/v2/latest?base=CHF
+  at raise_for_status (/venv/lib/python3.12/site-packages/requests/models.py:1021)
+  at fetch_json (shop/http.py:14) | response.raise_for_status()
+  at refresh_rates (shop/rates.py:11) | rates = fetch_json(RATES_URL, base=base)
+
+== two bugs in one function
+
+= import, the date
+ValueError: time data '31/02/2026' does not match format '%d.%m.%Y'
+  at import_row (shop/importer.py:25) | created = datetime.strptime(row["created"], DATE_FORMAT)
+  at import_file (shop/importer.py:60)
+--
+ValueError: time data '2026-02-30' does not match format '%d.%m.%Y'
+  at import_row (shop/importer.py:25) | created = datetime.strptime(row["created"], DATE_FORMAT)
+  at import_file (shop/importer.py:60)
+
+= import, the number
+ValueError: could not convert string to float: '12,50'
+  at import_row (shop/importer.py:28) | price = float(row["price"])
+  at import_file (shop/importer.py:60)
+
+== messages without a stack
+
+= payment timeout
+message: Payment provider timed out after 3021 ms for order 10442
+--
+message: Payment provider timed out after 5000 ms for order 9
+--
+message: Payment provider timed out after 12044 ms for order 10587
+
+= payment refused by the provider
+message: Payment provider refused order 10442
+
+= login
+message: Failed login for ann@example.com from 203.0.113.9
+--
+message: Failed login for bob.b@mail.example.org from 198.51.100.77:50112
+
+= cache
+message: Cache node cache-3.internal lost, moving 1204 keys
+--
+message: Cache node cache-7.internal lost, moving 88 keys
+
+= job ids
+message: Job 7f9c24e5-2f5b-4bb6-9a0b-1c2d3e4f5a6b crashed at 2026-11-30T23:10:01Z
+--
+message: Job 0b7a3c11-90ab-4cde-8f01-a2b3c4d5e6f7 crashed at 2026-12-02T08:44:59Z
+
+= webhook 404
+message: Webhook answered with status 404 for https://hooks.example/a/b
+--
+message: Webhook answered with status 404 for https://other.example/c?d=e
+
+= webhook 500
+message: Webhook answered with status 500 for https://hooks.example/a/b
+
+= missing column
+message: Unknown column 'discount' in 'field list'
+
+= other missing column
+message: Unknown column 'zip' in 'field list'
+
+= stock level by template
+template: Stock of %s fell to %d
+message: Stock of green tea fell to 3
+--
+template: Stock of %s fell to %d
+message: Stock of Assam fell to 0
+
+= missing file
+Error: ENOENT: no such file or directory, open '/srv/app/uploads/4f2a91c0.png'
+--
+Error: ENOENT: no such file or directory, open '/srv/app/uploads/99e01bd7.png'
+
+== generated names
+
+= java lambda and proxy
+IllegalStateException: price list is empty
+  at com.shop.price.PriceService.lambda$load$3 (PriceService.java:44)
+  at com.shop.price.PriceService.load (PriceService.java:40)
+--
+IllegalStateException: price list is empty
+  at com.shop.price.PriceService.lambda$load$5 (PriceService.java:49)
+  at com.shop.price.PriceService.load (PriceService.java:45)
+
+= go closure
+runtime.boundsError: index out of range [3] with length 3
+  at shop/cart.Merge.func1 (cart/merge.go:31)
+  at shop/cart.Merge (cart/merge.go:28)
+--
+runtime.boundsError: index out of range [7] with length 5
+  at shop/cart.Merge.func2 (cart/merge.go:36)
+  at shop/cart.Merge (cart/merge.go:28)
+
+= php in two release folders
+ErrorException: Undefined array key "vat"
+  at taxes (/srv/releases/20261130121500/src/Tax.php:12)
+  at render (/srv/releases/20261130121500/src/Invoice.php:40)
+--
+ErrorException: Undefined array key "vat"
+  at taxes (/srv/releases/20261202090000/src/Tax.php:12)
+  at render (/srv/releases/20261202090000/src/Invoice.php:41)
+
+== fingerprints set by the program
+
+= one group by choice
+fingerprint: rate-limit
+RateLimitError: slow down
+  at getUser (src/api/users.ts:10:9)
+--
+fingerprint: rate-limit
+RateLimitError: slow down
+  at getOrders (src/api/orders.ts:10:9)
+
+= split by tenant, first
+fingerprint: {{ default }}, tenant-a
+Error: export failed
+  at exportAll (src/export.ts:80:9)
+
+= split by tenant, second
+fingerprint: {{ default }}, tenant-b
+Error: export failed
+  at exportAll (src/export.ts:80:9)
+
+== code is rewritten
+
+= the function got another name
+TypeError: Cannot read properties of undefined (reading 'lat')
+  at distance (src/map.ts:12:20) | return Math.hypot(a.lat - b.lat, a.lng - b.lng);
+  at nearestShop (src/map.ts:30:9)
+--
+TypeError: Cannot read properties of undefined (reading 'lat')
+  at distanceBetween (src/map.ts:14:20) | return Math.hypot(a.lat - b.lat, a.lng - b.lng);
+  at nearestShop (src/map.ts:33:9)
+
+= the file moved
+TypeError: Cannot read properties of undefined (reading 'length')
+  at pageCount (src/pager.ts:4:16) | return Math.ceil(rows.length / size);
+  at list (src/list.ts:9:9)
+--
+TypeError: Cannot read properties of undefined (reading 'length')
+  at pageCount (src/ui/pager.ts:4:16) | return Math.ceil(rows.length / size);
+  at list (src/list.ts:9:9)

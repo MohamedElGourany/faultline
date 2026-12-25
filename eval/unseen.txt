@@ -1,0 +1,211 @@
+# Labelled cases that were written after the rules were settled, to see how they do on something new.
+# All of them are invented. The format is explained in cases.txt.
+
+== browsers and builds
+
+= chunk that is gone after a deployment
+ChunkLoadError: Loading chunk 412 failed. (error: https://shop.example/static/412.8c1f0a2b.js)
+  at <anonymous> (https://shop.example/static/runtime.19ab33cd.js:1:3120)
+--
+ChunkLoadError: Loading chunk 88 failed. (error: https://shop.example/static/88.77aa0b1c.js)
+  at <anonymous> (https://shop.example/static/runtime.aa31b0e7.js:1:3180)
+
+= script from elsewhere
+Error: Script error.
+--
+Error: Script error.
+
+= same crash in three browsers
+TypeError: Cannot read properties of null (reading 'focus')
+  at openDialog (src/dialog.ts:20:11) | field.focus();
+  at HTMLButtonElement.onclick (src/toolbar.ts:8:5)
+--
+TypeError: field is null
+  at openDialog (src/dialog.ts:20:5) | field.focus();
+  at onclick (src/toolbar.ts:8:5)
+--
+TypeError: null is not an object (evaluating 'field.focus')
+  at openDialog (src/dialog.ts:20:10) | field.focus();
+  at ? (src/toolbar.ts:8:15) | button.onclick = () => openDialog();
+
+= resize observer
+message: ResizeObserver loop completed with undelivered notifications.
+--
+message: ResizeObserver loop completed with undelivered notifications.
+
+= storage full
+QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'basket-7731' exceeded the quota.
+  at remember (src/storage.ts:9:16) | localStorage.setItem(key, value);
+--
+QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'basket-9120' exceeded the quota.
+  at remember (src/storage.ts:11:16) | localStorage.setItem(key, value);
+
+== database errors
+
+= unique constraint
+IntegrityError: duplicate key value violates unique constraint "customer_email_key"
+  at execute (/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:924)
+  at register (shop/accounts.py:52) | session.commit()
+--
+IntegrityError: duplicate key value violates unique constraint "customer_email_key"
+  at do_execute (/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:941)
+  at register (shop/accounts.py:55) | session.commit()
+
+= deadlock, without a stack
+OperationalError: deadlock detected DETAIL: Process 4411 waits for ShareLock on transaction 88120; blocked by process 4409.
+--
+OperationalError: deadlock detected DETAIL: Process 5120 waits for ShareLock on transaction 91233; blocked by process 5121.
+
+= pool is empty, without a stack
+OperationalError: remaining connection slots are reserved for superusers
+
+= slow query
+message: Query took 2203 ms: SELECT * FROM orders WHERE customer = 4411
+--
+message: Query took 3310 ms: SELECT * FROM orders WHERE customer = 19
+
+= another slow query
+message: Query took 1100 ms: SELECT * FROM products WHERE name LIKE 'tea%'
+
+== the same helper, other reasons
+
+= api client, users
+ApiError: request failed
+  at request (src/api/client.ts:30:11) | throw new ApiError("request failed", response.status);
+  at loadUser (src/api/users.ts:7:10)
+--
+ApiError: request failed
+  at request (src/api/client.ts:30:11) | throw new ApiError("request failed", response.status);
+  at loadUser (src/api/users.ts:9:10)
+
+= api client, orders
+ApiError: request failed
+  at request (src/api/client.ts:30:11) | throw new ApiError("request failed", response.status);
+  at loadOrders (src/api/orders.ts:7:10)
+
+= assertion in stock
+AssertionError: 
+  at assert_positive (shop/checks.py:3) | assert value > 0
+  at reserve (shop/stock.py:12)
+--
+AssertionError: 
+  at assert_positive (shop/checks.py:4) | assert value > 0
+  at reserve (shop/stock.py:15)
+
+= assertion in prices
+AssertionError: 
+  at assert_positive (shop/checks.py:3) | assert value > 0
+  at set_price (shop/prices.py:40)
+
+== close neighbours
+
+= discount below zero
+ValueError: discount must not be negative
+  at apply (shop/discount.py:14) | raise ValueError("discount must not be negative")
+  at checkout (shop/checkout.py:33)
+
+= discount too large
+ValueError: discount must not exceed 100
+  at apply (shop/discount.py:16) | raise ValueError("discount must not exceed 100")
+  at checkout (shop/checkout.py:33)
+
+= read in class A
+IOError: read failed
+  at Avatar.load (src/images/avatar.ts:12:9) | throw new IOError("read failed");
+--
+IOError: read failed
+  at Avatar.load (src/images/avatar.ts:16:9) | throw new IOError("read failed");
+
+= read in class B
+IOError: read failed
+  at Banner.load (src/images/banner.ts:12:9) | throw new IOError("read failed");
+
+= type error and range error in one place, first
+TypeError: precision is not a number
+  at round (src/math.ts:4:3)
+
+= type error and range error in one place, second
+RangeError: precision must be between 0 and 100
+  at round (src/math.ts:4:3)
+
+== causes
+
+= mail through two reasons, refused
+MailError: could not send receipt
+  at send (src/mail/send.ts:18:11)
+Caused by: Error: 550 mailbox unavailable
+  at onReply (node_modules/nodemailer/lib/smtp-connection/index.js:810:20)
+--
+MailError: could not send receipt
+  at send (src/mail/send.ts:18:11)
+Caused by: Error: 550 mailbox unavailable
+  at onReply (node_modules/nodemailer/lib/smtp-connection/index.js:822:20)
+
+= mail through two reasons, template
+MailError: could not send receipt
+  at send (src/mail/send.ts:18:11)
+Caused by: ReferenceError: total is not defined
+  at receipt (src/mail/templates/receipt.ts:9:22)
+
+= retry gives up
+RetryError: gave up after 3 attempts
+  at retry (src/retry.ts:22:9)
+  at sync (src/sync.ts:14:3)
+Caused by: Error: socket hang up
+  at connResetException (node:internal/errors:787:14)
+--
+RetryError: gave up after 5 attempts
+  at retry (src/retry.ts:22:9)
+  at sync (src/sync.ts:14:3)
+Caused by: Error: socket hang up
+  at TLSSocket.socketOnEnd (node:_http_client:524:23)
+
+== other languages
+
+= ruby block
+NoMethodError: undefined method `total' for nil:NilClass
+  at block in summary (app/models/order.rb:14) | lines.sum { |line| line.price.total }
+  at summary (app/models/order.rb:14)
+--
+NoMethodError: undefined method `total' for nil
+  at block in summary (app/models/order.rb:19) | lines.sum { |line| line.price.total }
+  at summary (app/models/order.rb:19)
+
+= rust
+panic: called `Option::unwrap()` on a `None` value
+  at shop::cart::merge::{{closure}} (src/cart.rs:40)
+  at shop::cart::merge (src/cart.rs:35)
+--
+panic: called `Option::unwrap()` on a `None` value
+  at shop::cart::merge::{{closure}} (src/cart.rs:44)
+  at shop::cart::merge (src/cart.rs:39)
+
+= kotlin coroutine
+IllegalArgumentException: Page index must be positive
+  at com.shop.app.CatalogViewModel$load$1.invokeSuspend (CatalogViewModel.kt:31)
+--
+IllegalArgumentException: Page index must be positive
+  at com.shop.app.CatalogViewModel$load$2.invokeSuspend (CatalogViewModel.kt:36)
+
+== log messages
+
+= disk
+message: Disk /dev/sda1 is 91% full
+--
+message: Disk /dev/nvme0n1p2 is 97% full
+
+= customer by name
+message: No price list for customer Hofer
+--
+message: No price list for customer Berger
+
+= queue
+message: Queue "mail" has 1200 waiting jobs
+--
+message: Queue "thumbnails" has 4100 waiting jobs
+
+= exit code 1
+message: Worker stopped with exit code 1
+
+= exit code 137
+message: Worker stopped with exit code 137
