@@ -70,8 +70,8 @@ const DAY = 86_400_000;
 
 export function countDropped(db: Db, project: number, reason: string, category: string, quantity: number, now = Date.now()): void {
   db.run(
-    `INSERT INTO dropped (project_id, day, reason, category, quantity) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT DO UPDATE SET quantity = quantity + excluded.quantity`,
-    project, Math.floor(now / DAY), reason.slice(0, 60), category.slice(0, 60), quantity,
+    // The project may have been deleted in the meantime.
+    `INSERT INTO dropped (project_id, day, reason, category, quantity) SELECT id, ?, ?, ?, ? FROM project WHERE id = ?
+     ON CONFLICT DO UPDATE SET quantity = quantity + excluded.quantity`, Math.floor(now / DAY), reason.slice(0, 60), category.slice(0, 60), quantity, project,
   );
 }

@@ -18,5 +18,6 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "test", "eval", "e2e", "*.config.ts"]
+  "include": ["src", "test", "eval", "e2e", "*.config.ts"],
+  "exclude": ["test/sdk/browser-app.ts"]
 }

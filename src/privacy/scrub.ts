@@ -56,8 +56,10 @@ const KNOWN_TOKEN = new RegExp(
 const SCHEME = /\b(bearer|basic|digest)(\s{1,3})([A-Za-z0-9._~+/=-]{8,})/gi;
 const URL_LOGIN = /(:\/\/)[^\s/?#:@]*:[^\s/?#]*@/g;
 const CARD = /(?<![\w.-])[2-6]\d(?:[ -]?\d){11,17}(?![\w-])/g;
-const PAIR =
-  /(?<![\w.-])(["'`]?)([A-Za-z_][\w.-]{0,60})\1(\s{0,3}(?:=>|:|=)\s{0,3})(?![=>])("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|["']?[^\s&;,"'<>)}\]]+)/g;
+/** A name and what separates it from its value, also inside of quoted JSON: `\\"password\\": \\"...\\"`. */
+const NAME = /(?<![\w.-])([A-Za-z_][\w.-]{0,60})(\\{0,3}["'`]?\s{0,3}(?:=>|:|=)\s{0,3})(?![=>])/g;
+/** The value after it. A quote that is never closed was cut off, and then everything up to the end of the line goes. */
+const VALUE = /(\\{1,3})(["'])(?:(?!\1\2)[^\n]){0,2000}\1\2|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|["'][^\n]*|[^\s&;,"'<>)}\]]+/y;
 
 export class Scrubber {
   readonly #remove: string[];
@@ -123,18 +125,30 @@ export class Scrubber {
         : all,
     );
     result = result.replace(CARD, (digits) => (isCardNumber(digits) ? REMOVED : digits));
-    if (/[:=]/.test(result)) {
-      result = result.replace(PAIR, (all, quote: string, name: string, between: string, value: string) => {
-        if (!this.isSensitive(name) || value === REMOVED || value === "[Filtered]" || value.startsWith("[removed")) return all;
-        const literal = /^["']/.test(value);
-        if (kind === "code" && !literal) return all;
-        // "Invalid token: unexpected end" is prose, "token: 8f2c11" is not.
-        const prose = /:\s/.test(between) && !literal && !STRONG.test(name) && !/\d/.test(value) && value.length < 16;
-        if (prose || value === '""' || value === "''") return all;
-        return `${quote}${name}${quote}${between}${REMOVED}`;
-      });
+    return /[:=]/.test(result) ? this.#pairs(result, kind) : result;
+  }
+
+  /** Only a value with a sensitive name is skipped as a whole. In `url=/a?token=b`, the inner pair counts as well. */
+  #pairs(text: string, kind: "text" | "code"): string {
+    let result = "";
+    let done = 0;
+    NAME.lastIndex = 0;
+    for (let match = NAME.exec(text); match; match = NAME.exec(text)) {
+      const [all, name, between] = match as unknown as [string, string, string];
+      if (!this.isSensitive(name)) continue;
+      const start = match.index + all.length;
+      VALUE.lastIndex = start;
+      const value = VALUE.exec(text)?.[0];
+      if (!value || value === '""' || value === "''" || value.startsWith("[removed") || value.startsWith("[Filtered")) continue;
+      const literal = /^\\*["']/.test(value);
+      if (kind === "code" && !literal) continue;
+      // "Invalid token: unexpected end" is prose, "token: 8f2c11" is not.
+      if (/:\s/.test(between) && !literal && !STRONG.test(name) && !/\d/.test(value) && value.length < 16) continue;
+      result += text.slice(done, start) + REMOVED;
+      done = start + value.length;
+      NAME.lastIndex = done;
     }
-    return result;
+    return result + text.slice(done);
   }
 }
 

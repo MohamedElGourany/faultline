@@ -6,7 +6,9 @@
  * be looked up without reading everything in front of it. That is done once, into flat arrays in which a position
  * is found by binary search.
  */
-export class SourceMapError extends Error {}
+export class SourceMapError extends Error {
+  override readonly name = "SourceMapError";
+}
 
 const DIGITS = new Int8Array(128).fill(-1);
 for (const [value, char] of [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].entries()) {

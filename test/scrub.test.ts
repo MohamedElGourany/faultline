@@ -21,6 +21,10 @@ describe("text", () => {
     ["card 4242-4242-4242-4242 declined", "card [removed] declined"],
     ["-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----!", "[removed]!"],
     ["-----BEGIN PRIVATE KEY-----\nabc cut off", "[removed]"],
+    ["<Request 'http://localhost/a?token=x9&b=1' [GET]>", "<Request 'http://localhost/a?token=[removed]&b=1' [GET]>"],
+    ['{"body": "{\\"password\\": \\"tiger lily\\", \\"a\\": 1}"}', '{"body": "{\\"password\\": [removed], \\"a\\": 1}"}'],
+    ['{"password": "tiger lily that was cut', '{"password": [removed]'],
+    ["next=/a?b=secret=x;c", "next=/a?b=secret=[removed];c"],
   ])("removes the secret from %j", (text, expected) => {
     expect(scrubber.text(text)).toBe(expected);
   });
@@ -44,7 +48,7 @@ describe("text", () => {
   });
 
   test("hostile text takes no longer than its length suggests", () => {
-    const shapes = ['a="', "a='\\", "://a:", "eyJ", "4 ", "4-4", "bearer ", "a.", "-----BEGIN PRIVATE KEY-----", "'a':", "password", "=>", "{{{{"];
+    const shapes = ['pwd="', "pwd='\\", 'pwd=\\"', 'pwd=\\\\"\\\'', "pwd=", 'a="', "a='\\", "://a:", "eyJ", "4 ", "4-4", "bearer ", "a.", "-----BEGIN PRIVATE KEY-----", "'a':", "password", "=>", "{{{{"];
     for (const shape of shapes) {
       const started = performance.now();
       scrubber.text(shape.repeat(Math.ceil(200_000 / shape.length)));
