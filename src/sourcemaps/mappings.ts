@@ -163,14 +163,20 @@ export class Mappings {
     return low === first ? undefined : this.#read(low - 1);
   }
 
-  /** Where a line of a source ended up in the built file: the first segment that comes from it. */
-  findBuilt(source: number, line: number): { line: number; column: number } | undefined {
-    for (let index = 0, built = 0; index < this.#count; index++) {
-      while (this.#lines[built + 1]! <= index) built++;
+  /** Where a piece of a source ended up in the built file: the segment that begins closest after a position in it. */
+  findBuilt(source: number, originalLine: number, originalColumn: number): { line: number; column: number } | undefined {
+    let best: { line: number; column: number } | undefined;
+    let bestColumn = Infinity;
+    for (let index = 0, line = 0; index < this.#count; index++) {
+      while (this.#lines[line + 1]! <= index) line++;
       const at = index * 5;
-      if (this.#data[at + 1] === source && this.#data[at + 2] === line) return { line: built, column: this.#data[at]! };
+      const column = this.#data[at + 3]!;
+      if (this.#data[at + 1] === source && this.#data[at + 2] === originalLine && column >= originalColumn && column < bestColumn) {
+        best = { line, column: this.#data[at]! };
+        bestColumn = column;
+      }
     }
-    return undefined;
+    return best;
   }
 
   #read(index: number): Position | undefined {

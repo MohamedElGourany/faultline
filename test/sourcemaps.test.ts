@@ -98,8 +98,9 @@ test("sections of an index map are read as one map", async () => {
 
 test("a line can be found in the other direction", () => {
   const map = new SourceMap(builds.esbuild!.map);
-  const built = map.findBuilt("order.js", 1)!;
-  expect(map.find(built.line, built.column)).toMatchObject({ line: 1 });
+  const built = map.findBuilt("order.js", "lines.join")!;
+  expect(map.find(built.line, built.column)).toMatchObject({ line: 2, column: 15 });
+  expect(map.findBuilt("order.js", "not in there")).toBeUndefined();
 });
 
 describe("decoding", () => {

@@ -101,10 +101,11 @@ export class SourceMap {
     };
   }
 
-  /** The reverse, for a file whose name ends with `file`. */
-  findBuilt(file: string, line: number): { line: number; column: number } | undefined {
+  /** The reverse: where a piece of code, in a file whose name ends with `file`, is in the built file. */
+  findBuilt(file: string, code: string): { line: number; column: number } | undefined {
     const source = this.#sources.findIndex((name) => name.endsWith(file));
-    return source < 0 ? undefined : this.#mappings.findBuilt(source, line);
+    const line = this.#linesOf(source).findIndex((text) => text.includes(code));
+    return line < 0 ? undefined : this.#mappings.findBuilt(source, line, this.#linesOf(source)[line]!.indexOf(code));
   }
 
   #nameAt(position: Position): string | undefined {
