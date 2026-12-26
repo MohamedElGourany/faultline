@@ -187,7 +187,7 @@ class Reader {
     const formatted = this.text(entry?.formatted, MAX.text) || this.text(raw.message, MAX.text);
     if (!template && !formatted) return undefined;
     const params = Array.isArray(entry?.params) ? entry.params.slice(0, 50).map((value) => this.text(value, 500)) : [];
-    const text = formatted || fill(template, params);
+    const text = formatted || this.text(fill(template, params), MAX.text);
     return template && template !== text ? { text, template } : { text };
   }
 
@@ -341,8 +341,9 @@ class Reader {
     }
     if (typeof value === "string") return this.text(value, MAX.field);
     if (typeof value === "number") {
-      const text = this.#scrubber.text(String(value));
-      return text === String(value) ? value : text;
+      const digits = String(value);
+      const text = digits.length < 13 ? digits : this.#scrubber.text(digits);
+      return text === digits ? value : text;
     }
     if (typeof value !== "object" || value === null) return value;
     if (depth >= MAX.depth) {

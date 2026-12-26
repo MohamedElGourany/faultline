@@ -30,7 +30,7 @@ interface Loaded {
   bytes: number;
 }
 
-/** Parsing takes about 40 times the size of a script in memory, for a moment. */
+/** Parsing takes at least 20 times the size of a script in memory, for a moment. */
 const MAX_PARSED = 6_000_000;
 
 /** Replaces positions in built files by the original ones. */

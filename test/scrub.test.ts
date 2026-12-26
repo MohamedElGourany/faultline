@@ -70,6 +70,16 @@ describe("field names", () => {
   test.each(["author", "tokenizer", "compass", "auth_method", "opinion", "passengers", "session_duration", "company"])(
     "%s is not", (name) => expect(scrubber.isSensitive(name)).toBe(false));
 
+  test("numbers are kept only where they count something", () => {
+    expect(scrubber.hide("max_tokens", 4096)).toBe(4096);
+    expect(scrubber.hide("tokenCount", 12)).toBe(12);
+    expect(scrubber.hide("token", 493_021)).toBe("[removed]");
+    expect(scrubber.hide("pin", 1234)).toBe("[removed]");
+  });
+
+  test.each(["ip", "clientIp", "user.ip_address", "X-Forwarded-For", "REMOTE_ADDR"])("%s holds an address", (name) => expect(scrubber.isUnwantedAddress(name)).toBe(true));
+  test.each(["tip", "zip", "recipe", "shipping_address", "email_address"])("%s does not", (name) => expect(scrubber.isUnwantedAddress(name)).toBe(false));
+
   test("can be added and excepted", () => {
     const custom = new Scrubber({ removeFields: ["IBAN", "birth_date"], keepFields: ["csrf_enabled"], storeIp: false });
     expect(custom.isSensitive("customerIban")).toBe(true);
@@ -84,7 +94,7 @@ test("no part of an event keeps a secret", () => {
   const secret = "hunter2horse";
   const raw = {
     message: `password=${secret}`,
-    logentry: { message: "password=%s", params: [`password=${secret}`] },
+    logentry: { message: "login of %s with %s", params: ["ann", `password=${secret}`] },
     transaction: `/reset?token=${secret}1`,
     server_name: `redis://u:${secret}@host`,
     tags: { password: secret, note: `secret=${secret}` },

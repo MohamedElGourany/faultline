@@ -29,10 +29,10 @@ The demo prints an address and a password. It is filled with two weeks of invent
 ## Use it
 
 ```sh
-node dist/cli.js start --data /var/lib/faultline/faultline.db --public-url https://errors.example.com
+node dist/cli.js start --data /var/lib/faultline/faultline.db --public-url https://errors.example.com --trust-proxy
 ```
 
-It listens on 127.0.0.1:9550. Put a proxy such as Caddy or nginx in front of it for HTTPS. The first start prints a link to create your account. After you add a project, the page shows its DSN:
+It listens on 127.0.0.1:9550. Put a proxy such as Caddy or nginx in front of it for HTTPS. `--trust-proxy` takes the address of a visitor from the proxy, and slowing down failed logins depends on that. The first start prints a link to create your account. After you add a project, the page shows its DSN:
 
 ```js
 Sentry.init({ dsn: "https://3f0c...@errors.example.com/1", release: "shop@1.4.0" });

@@ -29,6 +29,8 @@ const WHOLE = new Set(["pass", "pin", "auth", "session", "sid", "pan"]);
 /** Names that make even prose suspicious, as in "password: tiger". */
 const STRONG = /pass|pwd|secret|credential|mot_?de/i;
 
+const COUNT = /tokens|token.?(?:count|limit|usage|index)|(?:max|num|total).?token/i;
+
 const IP_FIELDS = new Set([
   "ip", "ipaddress", "ipaddr", "remoteaddr", "remoteaddress", "remotehost", "clientip", "clientaddress", "xforwardedfor",
   "forwarded", "xrealip", "xclientip", "xclusterclientip", "cfconnectingip", "cfconnectingipv6", "trueclientip",
@@ -87,7 +89,9 @@ export class Scrubber {
 
   /** Whether the field holds a network address that this project does not want. */
   isUnwantedAddress(name: string): boolean {
-    return !this.#storeIp && IP_FIELDS.has(squash(name));
+    if (this.#storeIp) return false;
+    const whole = squash(name);
+    return IP_FIELDS.has(whole) || whole.endsWith("ipaddress") || words(name).at(-1) === "ip";
   }
 
   #judge(name: string): boolean {
@@ -103,7 +107,7 @@ export class Scrubber {
     if (value === null || value === undefined || value === "" || typeof value === "boolean") return value;
     if (value === "[Filtered]") return value;
     // Counts such as `max_tokens: 4096` are not secrets, unlike a numeric PIN.
-    if (typeof value === "number" && words(name).some((word) => word === "token" || word === "tokens")) return value;
+    if (typeof value === "number" && COUNT.test(name)) return value;
     return REMOVED;
   }
 
