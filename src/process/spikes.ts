@@ -10,11 +10,10 @@ export interface Spike {
 }
 
 /**
- * Whether the current hour is unusual for an issue.
+ * Whether the current hour is unusual for an issue: at least 20 events, and three times as many as in a usual hour.
  *
- * "Usual" is the mean per hour over the last seven days, or over the last day if that is more. If errors come at random
- * and independently, their number in an hour strays from the mean by about its square root. So the limit is five times
- * that above the usual, and at least three times the usual and 20 events: errors do not come independently, and nobody
+ * "Usual" is the mean per hour over the last seven days, or over the last day if that is more. Most programs are busier
+ * by day than by night, so an ordinary busy hour has about twice the mean. Three times is clearly above that. And nobody
  * wants a message about the fourth event of something that normally happens once.
  *
  * An issue that is younger than a day has no usual hour yet. It was announced as new.
@@ -29,7 +28,7 @@ export function findSpike(byHour: ReadonlyMap<number, number>, hour: number, fir
     return sum / hours;
   };
   const usual = Math.max(mean(history), mean(ENOUGH_HISTORY));
-  const limit = Math.ceil(Math.max(20, usual * 3, usual + 5 * Math.sqrt(usual)));
+  const limit = Math.ceil(Math.max(20, usual * 3));
   return count >= limit ? { count, usual: Math.round(usual * 10) / 10, limit } : undefined;
 }
 

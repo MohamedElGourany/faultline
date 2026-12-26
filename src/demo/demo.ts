@@ -36,10 +36,13 @@ export async function runDemo(args: string[], print: (line?: string) => void): P
   const server = await startServer(config);
   const dsn = `http://${shop.key}@${new URL(config.publicUrl).host}/${shop.id}`;
   const child = spawn(process.execPath, [fileURLToPath(new URL("shop.mjs", folder))], {
-    stdio: ["ignore", "ignore", "inherit", "ipc"],
+    stdio: ["ignore", "ignore", "pipe", "ipc"],
     env: { ...process.env, SHOP_DSN: dsn, SHOP_PAGE_DSN: dsn, SHOP_PORT: String(shopPort), SHOP_RELEASE: RELEASES.current },
   });
-  child.once("exit", (code) => code && print("The shop has stopped. Is its port in use?"));
+  // The SDK has much to say about how this shop is bundled. That only matters if the shop does not run.
+  let said = "";
+  child.stderr!.on("data", (chunk: Buffer) => (said = (said + chunk.toString()).slice(-2000)));
+  child.once("exit", (code) => code && print(`The shop has stopped.\n${said}`));
 
   print(`${count} events of the last two weeks. All of them are invented.`);
   print();

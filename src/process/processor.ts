@@ -37,6 +37,7 @@ interface IssueState {
 }
 
 const MAX_ATTEMPTS = 3;
+const MAX_RELEASES = 5000;
 
 /** Takes events from the inbox and files them. There is one of these for a database, in a thread of its own. */
 export class Processor {
@@ -147,9 +148,11 @@ export class Processor {
     for (const { row } of [...prepared, ...failed]) db.run("DELETE FROM inbox WHERE id = ?", row.id);
   }
 
-  #release(project: number, version: string, now: number): Release {
+  #release(project: number, version: string, now: number): Release | undefined {
     const known = this.#db.get<Release>("SELECT id, version, first_seen FROM release WHERE project_id = ? AND version = ?", project, version);
     if (known) return known;
+    // Anyone who knows the DSN can make up releases. Real projects do not get this far.
+    if (this.#db.get<{ count: number }>("SELECT count(*) AS count FROM release WHERE project_id = ?", project)!.count >= MAX_RELEASES) return undefined;
     const { lastInsertRowid: id } = this.#db.run("INSERT INTO release (project_id, version, first_seen) VALUES (?, ?, ?)", project, version, now);
     return { id, version, first_seen: now };
   }
