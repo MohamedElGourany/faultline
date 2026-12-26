@@ -5,12 +5,37 @@
   "description": "Self-hosted error tracking in one process and one file, for apps that already use a Sentry SDK.",
   "type": "module",
   "license": "MIT",
+  "bin": {
+    "faultline": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
   "engines": {
-    "node": ">=22.15"
+    "node": ">=22.18"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MohamedElGourany/faultline.git"
+  },
+  "keywords": [
+    "error-tracking",
+    "sentry",
+    "self-hosted",
+    "sqlite",
+    "source-maps"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && vite build && node scripts/build-demo.mjs",
+    "prepare": "npm run build",
+    "start": "node dist/cli.js start",
+    "demo": "node dist/cli.js demo",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
+    "test:setup": "python3 -m venv .venv && .venv/bin/pip install -q -r test/sdk/requirements.txt",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "eval": "node eval/run.ts",
+    "bench": "tsc -p tsconfig.build.json && node dist/bench/bench.js"
   },
   "dependencies": {
     "acorn": "^8.19.2",
@@ -36,15 +61,5 @@
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "webpack": "^5.114.4"
-  },
-  "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
-    "test": "vitest run",
-    "eval": "node eval/run.ts",
-    "test:setup": "python3 -m venv .venv && .venv/bin/pip install -q -r test/sdk/requirements.txt",
-    "build": "tsc -p tsconfig.build.json && vite build && node scripts/build-demo.mjs",
-    "start": "node dist/cli.js start",
-    "demo": "npm run build && node dist/cli.js demo",
-    "test:e2e": "playwright test"
   }
 }

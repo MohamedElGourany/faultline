@@ -63,7 +63,20 @@ function isMinified(frame: Frame, name: string | undefined): boolean {
   return short && cleanFile(frame.file).includes("*");
 }
 
-export function cleanFunction(fn: string): string | undefined {
+/** The same names come again and again, and cleaning them is most of the work of grouping. */
+function remembered<T>(clean: (text: string) => T): (text: string) => T {
+  const known = new Map<string, T>();
+  return (text) => {
+    if (known.has(text)) return known.get(text)!;
+    const result = clean(text);
+    // Names come from outside, so this needs an end.
+    if (known.size > 20_000) known.clear();
+    known.set(text, result);
+    return result;
+  };
+}
+
+export const cleanFunction = remembered((fn: string): string | undefined => {
   let name = fn
     .trim()
     .replace(/^(?:async |new |bound |function )+/, "")
@@ -82,14 +95,14 @@ export function cleanFunction(fn: string): string | undefined {
   name = name.replace(/[.\\:]+$/, "");
   if (name === "" || /(?:^|\.)(?:\?|<?anonymous>?|<lambda>|<unknown>|unknown|eval)$/i.test(name)) return undefined;
   return name;
-}
+});
 
 function cleanModule(module: string): string {
   return module.replace(/\$\$(?:EnhancerBy|FastClassBy|Lambda).*$/, "").replace(/\$\d+$/, "");
 }
 
-export function cleanFile(file: string): string {
-  return file
+export const cleanFile = remembered((file: string): string =>
+  file
     .replace(/[?#].*$/, "")
     .replaceAll("\\", "/")
     .replace(/^webpack-internal:\/\/\/(?:\([\w-]+\)\/)?|^webpack:\/\/[^/]*\/|^[a-z][a-z0-9+.-]*:\/\/[^/]*\//i, "")
@@ -101,8 +114,8 @@ export function cleanFile(file: string): string {
     .map((part) => part.split(/([.\-_@~])/).map((token) => (isGenerated(token) ? "*" : token)).join(""))
     .join("/")
     // "app-1.4.2" and "app-1.4.3", "releases/20261201"
-    .replace(/(?<=^|[/\-_@])v?\d+(?:\.\d+)+(?=$|[/\-_])|(?<=^|\/)\d{6,}(?=\/)/g, "*");
-}
+    .replace(/(?<=^|[/\-_@])v?\d+(?:\.\d+)+(?=$|[/\-_])|(?<=^|\/)\d{6,}(?=\/)/g, "*"),
+);
 
 /** Content hashes in names such as `main.8f3a2b1c.js`, `index-BdF3x9aZ.js` and `chunk-5KXABQZT.js`. */
 function isGenerated(token: string): boolean {
