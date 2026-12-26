@@ -18,7 +18,7 @@ beforeEach(() => void (folder = mkdtempSync(join(tmpdir(), "faultline-kill-"))))
 afterEach(() => rmSync(folder, { recursive: true }));
 
 async function start(file: string): Promise<ChildProcess> {
-  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", cli, "start", "--port", String(PORT), "--data", file], { stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(process.execPath, [cli, "start", "--port", String(PORT), "--data", file], { stdio: ["ignore", "pipe", "inherit"] });
   await new Promise<void>((resolve, reject) => {
     child.stdout.on("data", (chunk: Buffer) => chunk.includes("is running at") && resolve());
     child.once("exit", () => reject(new Error("the server did not start")));

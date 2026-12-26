@@ -86,5 +86,11 @@ test("the trace counts events by time", () => {
   const { issues, axis } = listIssues(db, 1, { search: "pay", user: 1, range: "24h", sort: "recent", page: 0, now: NOW });
   expect(issues[0]!.trace).toHaveLength(24);
   expect(issues[0]!.trace.slice(-2)).toEqual([5, 0]);
+  for (const range of ["24h", "7d", "30d"] as const) {
+    for (const issue of listIssues(db, 1, { search: "", user: 1, range, sort: "recent", page: 0, now: NOW + HOUR }).issues) {
+      const expected = range === "24h" && issue.lastSeen < NOW - 24 * HOUR ? 0 : issue.events;
+      expect(issue.trace.reduce((sum, value) => sum + value, 0), `issue ${issue.id} in ${range}`).toBe(expected);
+    }
+  }
   expect(axis.releases.map((release) => release.version)).toEqual(["shop@1.2.7", "shop@1.2.0"]);
 });

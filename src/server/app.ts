@@ -38,7 +38,7 @@ export async function startServer(config: Config): Promise<Running> {
   const setupToken = newToken();
   const inbox = new Inbox(db, (events) => background.wake(events));
   const ingest = new Ingest({ db, inbox, trustProxy: config.trustProxy, backlog: () => background.backlog });
-  const api = new Api({ ...config, db, background, alerts, accounts, setupToken, version: VERSION });
+  const api = new Api({ ...config, db, background, alerts, accounts, setupToken, version: VERSION, changed: (project) => live.changed([project]) });
   const live = new Live(api);
   const uploads = new Uploads(db, background);
   const files = new Files(fileURLToPath(new URL("../../dist/web", import.meta.url)));

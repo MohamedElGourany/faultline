@@ -41,6 +41,10 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
     "eval": "node eval/run.ts",
-    "test:setup": "python3 -m venv .venv && .venv/bin/pip install -q -r test/sdk/requirements.txt"
+    "test:setup": "python3 -m venv .venv && .venv/bin/pip install -q -r test/sdk/requirements.txt",
+    "build": "tsc -p tsconfig.build.json && vite build && node scripts/build-demo.mjs",
+    "start": "node dist/cli.js start",
+    "demo": "npm run build && node dist/cli.js demo",
+    "test:e2e": "playwright test"
   }
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { Processor } from "../process/processor.ts";
 import { Scrubber } from "../privacy/scrub.ts";
 import { readEvent } from "../protocol/event.ts";
+import { readDebugId } from "../sourcemaps/inject.ts";
 import { SourceMap } from "../sourcemaps/map.ts";
 import { Symbolicator } from "../sourcemaps/symbolicate.ts";
 import { saveBuildFile, StoredBuildFiles } from "../store/builds.ts";
@@ -51,10 +52,10 @@ interface Code {
 export function seedDemo(db: Db, projects: { shop: number; warehouse: number }, users: { ines: number; jonas: number }, folder: URL, now: number): number {
   const page = { url: "http://127.0.0.1/assets/shop.js", ...readBuild(new URL("assets/shop.js", folder)) };
   const server = { url: "/srv/tea-shop/shop.mjs", ...readBuild(new URL("shop.mjs", folder)) };
-  for (const version of Object.values(RELEASES)) {
-    saveBuildFile(db, projects.shop, { path: "/assets/shop.js", release: version, script: page.script, map: page.map }, now);
-    saveBuildFile(db, projects.shop, { path: "/shop.mjs", release: version, script: server.script, map: server.map }, now);
-  }
+  // Both carry a debug id, so one upload serves all releases.
+  saveBuildFile(db, projects.shop, { path: "/assets/shop.js", script: page.script, map: page.map }, now);
+  saveBuildFile(db, projects.shop, { path: "/shop.mjs", script: server.script, map: server.map }, now);
+  const scripts = [page, server].map(({ url, debugId }) => ({ type: "sourcemap", code_file: url, debug_id: debugId }));
   const maps = new Map([[page, new SourceMap(page.map)], [server, new SourceMap(server.map)]]);
   const frames = (build: typeof page, stack: Code[]): Record<string, unknown>[] =>
     stack.map(({ file, code, fn }) => {
@@ -185,7 +186,7 @@ export function seedDemo(db: Db, projects: { shop: number; warehouse: number }, 
       for (let i = 0; i < count; i++) {
         // The hour that has just begun has fewer minutes.
         const at = ago === 0 ? now - random() * (now % HOUR) : Math.floor(now / HOUR - ago) * HOUR + random() * HOUR;
-        waiting.push({ at: Math.floor(at), project, event: { release: project === shop ? version(ago) : undefined, ...event() } });
+        waiting.push({ at: Math.floor(at), project, event: { ...(project === shop && { release: version(ago), debug_meta: { images: scripts } }), ...event() } });
       }
     }
   }
@@ -218,8 +219,9 @@ export function seedDemo(db: Db, projects: { shop: number; warehouse: number }, 
   return waiting.length;
 }
 
-function readBuild(file: URL): { script: string; map: string } {
-  return { script: readFileSync(file, "utf8"), map: readFileSync(new URL(`${file.href}.map`), "utf8") };
+function readBuild(file: URL): { script: string; map: string; debugId: string | undefined } {
+  const [script, map] = [readFileSync(file, "utf8"), readFileSync(new URL(`${file.href}.map`), "utf8")];
+  return { script, map, debugId: readDebugId(script, map) };
 }
 
 function setStatus(db: Db, issue: number, status: "resolved" | "ignored", user: number, at: number, after?: number): void {

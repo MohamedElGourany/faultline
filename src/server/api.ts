@@ -25,6 +25,8 @@ export interface ApiOptions {
   /** Shown on the terminal while there is no account, so that only whoever started the server can create the first. */
   setupToken: string;
   version: string;
+  /** Called when people have changed issues of a project, so that others see it. */
+  changed(project: number): void;
 }
 
 interface Context {
@@ -332,7 +334,7 @@ export class Api {
   }
 
   #issueRoutes(): void {
-    const { db, background } = this.#options;
+    const { db, background, changed } = this.#options;
     const issueFor = (session: Session, id: unknown): { id: number; project: number } => {
       const row = db.get<{ id: number; project_id: number }>("SELECT id, project_id FROM issue WHERE id = ?", Number(id) || 0);
       if (!row || !this.#mayUse(session, row.project_id)) throw new HttpError(404, "There is no such issue. It may have been merged or deleted.");
@@ -374,6 +376,7 @@ export class Api {
           if (changes > 0) note(db, id, status === "open" ? "reopened" : status, after ? `after ${after.version}` : "", session.user.id, now);
         }
       });
+      issues.forEach((issue) => changed(issue.project));
     });
 
     this.#add("POST", "/issues/assignee", "member", ({ body, session }) => {
@@ -388,6 +391,7 @@ export class Api {
           if (changes > 0) note(db, issue.id, person ? "assigned" : "unassigned", person?.name ?? "", session.user.id, now);
         }
       });
+      issues.forEach((issue) => changed(issue.project));
     });
 
     this.#add("POST", "/issues/merge", "member", async ({ body, session }) => {
@@ -395,10 +399,13 @@ export class Api {
       if (others.length === 0) throw new HttpError(400, "Choose at least two issues.");
       if (others.some((issue) => issue.project !== target!.project)) throw new HttpError(400, "Issues of different projects cannot be merged.");
       await background.call("merge", target!.id, others.map((issue) => issue.id), session.user.id);
+      changed(target!.project);
       return { id: target!.id };
     });
     this.#add("POST", "/issues/delete", "member", async ({ body, session }) => {
-      await background.call("deleteIssues", issuesFor(session, body).map((issue) => issue.id));
+      const issues = issuesFor(session, body);
+      await background.call("deleteIssues", issues.map((issue) => issue.id));
+      issues.forEach((issue) => changed(issue.project));
     });
 
     this.#add("GET", "/issues/:id", "member", ({ params, query, session }) => {
@@ -419,19 +426,25 @@ export class Api {
       return event;
     });
 
-    const groupOf = (session: Session, params: string[]): number => {
-      const row = db.get<{ id: number }>("SELECT id FROM grouping WHERE id = ? AND issue_id = ?", Number(params[1]) || 0, issueFor(session, params[0]).id);
+    const groupOf = (session: Session, params: string[]): { id: number; project: number } => {
+      const issue = issueFor(session, params[0]);
+      const row = db.get<{ id: number }>("SELECT id FROM grouping WHERE id = ? AND issue_id = ?", Number(params[1]) || 0, issue.id);
       if (!row) throw new HttpError(404, "There is no such group in this issue.");
-      return row.id;
+      return { id: row.id, project: issue.project };
     };
     this.#add("POST", "/issues/:id/groups/:group/separate", "member", async ({ params, session }) => {
-      const issue = await background.call("separate", groupOf(session, params), session.user.id);
+      const group = groupOf(session, params);
+      const issue = await background.call("separate", group.id, session.user.id);
+      changed(group.project);
       if (issue === undefined) throw new HttpError(400, "This group has no stored events, or is the only one in its issue.");
       return { issue };
     });
     this.#add("POST", "/issues/:id/groups/:group/split", "member", async ({ params, body, session }) => {
       const by: SplitBy = oneOf(body.by, ["message", "callers", "transaction"] as const, "by");
-      return { issues: await background.call("split", groupOf(session, params), by, session.user.id) };
+      const group = groupOf(session, params);
+      const issues = await background.call("split", group.id, by, session.user.id);
+      changed(group.project);
+      return { issues };
     });
   }
 }

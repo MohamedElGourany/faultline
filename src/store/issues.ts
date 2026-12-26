@@ -29,8 +29,8 @@ export interface IssueRow {
 
 export const RANGES = {
   "24h": { hours: 24, slot: 1 },
-  "7d": { hours: 24 * 7, slot: 3 },
-  "30d": { hours: 24 * 30, slot: 12 },
+  "7d": { hours: 24 * 7, slot: 2 },
+  "30d": { hours: 24 * 30, slot: 8 },
 } as const;
 export type Range = keyof typeof RANGES;
 
@@ -65,7 +65,7 @@ export function listIssues(
   db: Db,
   project: number,
   query: { search: string; user: number; range: Range; sort: Sort; page: number; now: number },
-): { issues: IssueRow[]; total: number; axis: Axis } {
+): { issues: IssueRow[]; total: number; axis: Axis; latestRelease: string | null } {
   const { sql, values } = parseSearch(query.search, { user: query.user, now: query.now });
   const { total } = db.get<{ total: number }>(`SELECT count(*) AS total FROM issue WHERE project_id = ? AND ${sql}`, project, ...values)!;
   const rows = db.all<Omit<IssueRow, "assignee" | "regressed" | "trace"> & { assignee: number | null; assigneeName: string | null; regressed: number }>(
@@ -80,6 +80,7 @@ export function listIssues(
   return {
     total,
     axis: time,
+    latestRelease: latestRelease(db, project)?.version ?? null,
     issues: rows.map(({ assigneeName, ...row }) => ({
       ...row,
       assignee: row.assignee === null ? null : { id: row.assignee, name: assigneeName ?? "" },
@@ -94,7 +95,8 @@ function readTraces(db: Db, issues: number[], time: Axis): Map<number, number[]>
   const traces = new Map(issues.map((id) => [id, Array<number>(slots).fill(0)]));
   if (issues.length === 0) return traces;
   const rows = db.all<{ issue: number; slot: number; events: number }>(
-    `SELECT issue_id AS issue, (hour * ${HOUR} - ?) / ? AS slot, sum(grouping_hour.events) AS events
+    // Numbers from JavaScript arrive as floating point, so the division has to be cut by hand.
+    `SELECT issue_id AS issue, CAST((hour * ${HOUR} - ?) / ? AS INTEGER) AS slot, sum(grouping_hour.events) AS events
      FROM grouping JOIN grouping_hour ON grouping_id = grouping.id
      WHERE issue_id IN (${issues.map(() => "?").join(",")}) AND hour >= ? AND hour < ? GROUP BY 1, 2`,
     time.start, time.slot, ...issues, time.start / HOUR, time.end / HOUR,

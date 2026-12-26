@@ -5,8 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "types": []
+    "types": ["node", "vite/client"]
   },
-  "include": [".", "../test/sdk/browser-app.ts", "../src/demo/shop/page.ts"],
+  "include": [".", "../e2e", "../test/sdk/browser-app.ts", "../src/demo/shop/page.ts"],
   "exclude": []
 }

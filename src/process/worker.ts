@@ -1,4 +1,5 @@
 /** The thread that files events, so that a large source map never makes a request wait. */
+import "../quiet.ts";
 import { parentPort, workerData } from "node:worker_threads";
 import type { SplitBy } from "../grouping/fingerprint.ts";
 import { Symbolicator } from "../sourcemaps/symbolicate.ts";

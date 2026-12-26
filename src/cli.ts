@@ -1,4 +1,5 @@
-#!/usr/bin/env -S node --disable-warning=ExperimentalWarning
+#!/usr/bin/env node
+import "./quiet.ts";
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { injectFolder, uploadFolder } from "./cli/sourcemaps.ts";

@@ -161,7 +161,7 @@ function stackOf(exception: Exception, options: Options, libraries: boolean): St
   const code = exception.frames[chosen[0] ?? -1]?.code?.trim() ?? "";
   if (code && labels.length > 0 && (options.code === "always" || (options.code === "raised" && RAISES.test(code)))) {
     used.push(code.replace(/\s+/g, ""));
-    labels.push(`the line \`${code.length > 90 ? `${code.slice(0, 90)}…` : code}\``);
+    labels.push(code.length > 90 ? `${code.slice(0, 90)}…` : code);
   }
   return { used, labels, frames };
 }
