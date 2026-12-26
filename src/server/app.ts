@@ -81,7 +81,7 @@ export async function startServer(config: Config): Promise<Running> {
       const closed = new Promise((resolve) => server.close(resolve));
       // Requests in progress may end, idle connections are closed.
       server.closeIdleConnections();
-      setTimeout(() => server.closeAllConnections(), 3000).unref();
+      setTimeout(() => server.closeAllConnections(), 1000).unref();
       await closed;
       ingest.flush();
       await alerts.stop();
